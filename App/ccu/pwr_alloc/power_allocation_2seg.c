@@ -66,7 +66,7 @@ static enum power_alloc_mode local_mode(uint8_t group)
 static void disable_group(uint8_t idx)
 {
     (void)device_pdu_set_output_cur(idx, 0U);
-    (void)device_pdu_set_current_enable(idx, false);
+    (void)device_pdu_set_power_state(idx, 0);
 }
 
 /* 检查两侧实测电压的压差 */
@@ -228,7 +228,7 @@ static enum smf_state_result wait_pdu_pwr_run(void *obj)
     {
         if ((m->target.pdu_mask & (1U << i)) != 0U)
         {
-            (void)device_pdu_set_power_state(i, true);
+            (void)device_pdu_set_power_state(i, 1);
         }
     }
 
@@ -388,7 +388,7 @@ static enum smf_state_result active_run(void *obj)
     default:
         break;
     }
-    device_pdu_set_current_enable(0, 1);
+    device_pdu_set_power_state(0, 1);
 
     return SMF_EVENT_HANDLED;
 }
@@ -476,7 +476,7 @@ static enum smf_state_result vol_match_run(void *obj)
     uint16_t target_vol = m->conn_pwr_reqs[m->target.keep_pdu_mask].pwr_req.target_voltage_0d1v;
     device_pdu_set_output_vol(m->target.release_pdu_mask, target_vol);
     device_pdu_set_output_cur(m->target.release_pdu_mask, 0U);
-    device_pdu_set_current_enable(m->target.release_pdu_mask, true);
+    device_pdu_set_power_state(m->target.release_pdu_mask, 1);
 
     uint16_t feedback_vol;
     device_pdu_get_output_vol(m->target.release_pdu_mask, &feedback_vol);
