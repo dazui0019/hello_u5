@@ -8,6 +8,7 @@ set(unity_dir "${CMAKE_CURRENT_SOURCE_DIR}/third_party/Unity/src")
 
 add_executable(test_power_allocation_2seg
     test_power_allocation_2seg.c
+    fakes/fake_par.c
     fakes/fake_pdu.c
     "${firmware_dir}/App/ccu/pwr_alloc/power_allocation_2seg.c"
     "${firmware_dir}/Libraries/zephyr_smf/smf.c"

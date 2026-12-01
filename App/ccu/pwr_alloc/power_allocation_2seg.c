@@ -148,6 +148,7 @@ static enum smf_state_result wait_par_run(void *obj)
     else
     {
         /* 压差过大 */
+        go(m, ALLOC_2SEG_FAULT);
     }
 
     uint8_t par_state = power_alloc_read_par_feedback(0);
