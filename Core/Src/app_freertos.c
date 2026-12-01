@@ -110,7 +110,6 @@ void StartDefaultTask(void *argument)
   /* Infinite loop */
   for(;;)
   {
-    HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
     osDelay(100);
   }
   /* USER CODE END defaultTask */
