@@ -6,9 +6,6 @@
 #include "cmsis_os.h"
 #include "shell/cmd/shell_cmd.h"
 
-#define UART_RX_BUFFER_SIZE   (128)
-#define RING_BUFFER_SIZE (2*UART_RX_BUFFER_SIZE)
-
 uint8_t lwrbBuffer[RING_BUFFER_SIZE] = {0};
 static lwrb_t rx_rb;
 
