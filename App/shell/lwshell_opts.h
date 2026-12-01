@@ -41,4 +41,6 @@
  * copy & replace here settings you want to change values
  */
 
+#define LWSHELL_CFG_USE_LIST_CMD 1
+
 #endif /* LWSHELL_OPTS_HDR_H */
