@@ -6,6 +6,7 @@
 #include "cmsis_os.h"
 #include "shell/cmd/shell_cmd.h"
 #include "shell_log_buffer.h"
+#include "shell_work.h"
 #include <string.h>
 #include "usart.h"
 
@@ -242,4 +243,5 @@ void shell_init()
     }
 
     shell_port_init(&rx_rb, &tx_rb, shellRxSemaphore, shellTxSemaphore);
+    (void)shell_work_init();
 }

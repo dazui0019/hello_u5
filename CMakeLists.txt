@@ -71,6 +71,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/App/shell/shell.c
     ${CMAKE_CURRENT_SOURCE_DIR}/App/shell/shell_log_buffer.c
     ${CMAKE_CURRENT_SOURCE_DIR}/App/shell/shell_port.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/App/shell/shell_work.c
     ${CMAKE_CURRENT_SOURCE_DIR}/App/shell/cmd/cmd_led.c
 )
 
