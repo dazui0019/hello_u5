@@ -32,11 +32,28 @@ const osMutexAttr_t shellTxMutex_attributes = {
 
 static uint8_t rbReadBuffer[UART_RX_BUFFER_SIZE];
 
+static void shell_print_input_line(void)
+{
+    shell_port_write(shell_prompt);
+    if (shell_instance != NULL && shell_instance->buff_ptr != 0U)
+    {
+        shell_port_write_bytes(shell_instance->buff, shell_instance->buff_ptr);
+    }
+}
+
+static void shell_print_log(const char *log, size_t log_size)
+{
+    /* 擦除prompt后打印log, 然后重新打印prompt */
+    shell_port_write("\r\x1B[2K");
+    shell_port_write_bytes(log, log_size);
+    shell_print_input_line();
+}
+
 static void shellRcvTask(void *argument)
 {
     (void)argument;
     bool previous_was_cr = false;
-    shell_port_write(shell_prompt);
+    shell_print_input_line();
 
     for (;;)
     {
@@ -67,7 +84,7 @@ static void shellRcvTask(void *argument)
                 if (rbReadBuffer[i] == '\n')
                 {
                     lwshell_input(&rbReadBuffer[start], i - start + 1U);
-                    shell_port_write(shell_prompt);
+                    shell_print_input_line();
                     start = i + 1U;
                 }
             }
@@ -82,14 +99,7 @@ static void shellRcvTask(void *argument)
                                                 &log_size);
             if (got_log)
             {
-                /* 擦除prompt后打印log, 然后重新打印prompt */
-                shell_port_write("\r\x1B[2K");
-                shell_port_write_bytes((char *)rbReadBuffer, log_size);
-                shell_port_write(shell_prompt);
-                if (shell_instance != NULL && shell_instance->buff_ptr != 0U)
-                {
-                    shell_port_write_bytes(shell_instance->buff, shell_instance->buff_ptr);
-                }
+                shell_print_log((const char *)rbReadBuffer, log_size);
             }
 
             if (count == 0 && !got_log)
