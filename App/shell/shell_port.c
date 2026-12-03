@@ -18,25 +18,28 @@ static osSemaphoreId_t port_rx_sem = NULL;
 
 static osSemaphoreId_t port_tx_sem = NULL;
 
-void shell_port_write_bytes(const char *data, size_t len)
+bool shell_port_write_bytes(const char *data, size_t len)
 {
-    if (len != 0U) {
-        // (void)HAL_UART_Transmit(&huart1, (const uint8_t *)data,
-        //                         (uint16_t)len, 100U);
-        lwrb_write(port_tx_rb, data, len);
-        osSemaphoreRelease(port_tx_sem);
+    if (len == 0U) {
+        return true;
     }
+
+    /* 如果rb剩余空间小于len, 则不会写入 */
+    if (!lwrb_write_ex(port_tx_rb, data, len, NULL, LWRB_FLAG_WRITE_ALL)) {
+        return false;
+    }
+
+    (void)osSemaphoreRelease(port_tx_sem);
+    return true;
 }
 
-void shell_port_write(const char *str)
+bool shell_port_write_str(const char *str)
 {
     size_t len = strlen(str);
     if (len != 0U) {
-        // (void)HAL_UART_Transmit(&huart1, (const uint8_t *)str,
-        //                         (uint16_t)len, 100U);
-        lwrb_write(port_tx_rb, str, len);
-        osSemaphoreRelease(port_tx_sem);
+        return shell_port_write_bytes((char *)str, len);
     }
+    return true;
 }
 
 bool shell_port_init(lwrb_t* rx_rb, lwrb_t* tx_rb, osSemaphoreId_t rx_notify_sem, osSemaphoreId_t tx_notify_sem)

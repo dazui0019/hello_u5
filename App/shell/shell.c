@@ -52,7 +52,7 @@ static void shell_print_input_line(void)
         return;
     }
 
-    shell_port_write(shell_prompt);
+    shell_port_write_str(shell_prompt);
     if (shell_instance != NULL && shell_instance->buff_ptr != 0U)
     {
         shell_port_write_bytes(shell_instance->buff, shell_instance->buff_ptr);
@@ -63,7 +63,7 @@ static void shell_print_log(const char *log, size_t log_size)
 {
     if (terminal_mode)
     {
-        shell_port_write("\r\x1B[2K");
+        shell_port_write_str("\r\x1B[2K");
     }
     shell_port_write_bytes(log, log_size);
     shell_print_input_line();
@@ -82,11 +82,11 @@ static int32_t shell_cmd_terminal(int32_t argc, char **argv)
     }
     else
     {
-        shell_port_write("Usage: terminal on|off\r\n");
+        shell_port_write_str("Usage: terminal on|off\r\n");
         return -1;
     }
 
-    shell_port_write(terminal_mode ? "Terminal mode on\r\n" : "Terminal mode off\r\n");
+    shell_port_write_str(terminal_mode ? "Terminal mode on\r\n" : "Terminal mode off\r\n");
     return 0;
 }
 
@@ -179,7 +179,7 @@ static void shell_output(const char *str, lwshell_t *shell)
     {
         str = "\r\n";
     }
-    shell_port_write(str);
+    shell_port_write_str(str);
 }
 
 bool shell_log_submit(const void *log, size_t size)
