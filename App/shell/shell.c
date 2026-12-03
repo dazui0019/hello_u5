@@ -8,9 +8,9 @@
 #include "shell_log_buffer.h"
 #include <string.h>
 
-static const char shell_prompt[] = "uart:~$ ";
+static const char shell_prompt[] = "shell:~$ ";
 static const lwshell_t *shell_instance;
-static bool terminal_mode = false;
+static bool terminal_mode = true;
 
 static uint8_t lwrbBuffer[RING_BUFFER_SIZE] = {0};
 static lwrb_t rx_rb;
@@ -173,8 +173,7 @@ void shell_init()
         return;
     }
 
-    lwshell_register_cmd("led_sw", toggle_led, "toggle led.");
-    lwshell_register_cmd("led_ctrl", cmd_led_ctrl, "led contrl.");
+    lwshell_register_cmd("led", cmd_led, "led [0|1] - toggle LED or set pin level");
     lwshell_register_cmd("terminal", shell_cmd_terminal, "terminal on|off");
 
     if (lwshell_set_output_fn(shell_output) != lwshellOK) {

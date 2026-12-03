@@ -3,16 +3,13 @@
 #include "shell/shell.h"
 #include <string.h>
 
-int32_t toggle_led(int32_t argc, char** argv)
+int32_t cmd_led(int32_t argc, char **argv)
 {
-    (void)argc;
-    (void)argv;
-    HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
-    return 0;
-}
+    if (argc == 1) {
+        HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
+        return 0;
+    }
 
-int32_t cmd_led_ctrl(int32_t argc, char **argv)
-{
     if (argc != 2) {
         return -1;
     }
