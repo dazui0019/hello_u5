@@ -12,20 +12,20 @@ static const char shell_prompt[] = "uart:~$ ";
 static const lwshell_t *shell_instance;
 static bool terminal_mode = false;
 
-uint8_t lwrbBuffer[RING_BUFFER_SIZE] = {0};
+static uint8_t lwrbBuffer[RING_BUFFER_SIZE] = {0};
 static lwrb_t rx_rb;
 
 static osSemaphoreId_t uartRxSemaphore;
 
 static osThreadId_t shellRcvTaskHandle;
-const osThreadAttr_t shellRcvTask_attributes = {
+const static osThreadAttr_t shellRcvTask_attributes = {
   .name = "shellRcvTask",
   .stack_size = 128 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
 
-osMutexId_t shellTxMutex;
-const osMutexAttr_t shellTxMutex_attributes = {
+static osMutexId_t shellTxMutex;
+const static osMutexAttr_t shellTxMutex_attributes = {
     .name = "shellTxMutex",
     .attr_bits = osMutexPrioInherit,
     .cb_mem = NULL,

@@ -6,13 +6,13 @@
 #include "stdbool.h"
 #include <string.h>
 
-lwrb_t* uart_rb = NULL;
+static lwrb_t* uart_rb = NULL;
 
-uint8_t uartRxBuffer[UART_RX_BUFFER_SIZE];
+static uint8_t uartRxBuffer[UART_RX_BUFFER_SIZE];
 
-__IO uint32_t uwNbReceivedChars;
+static __IO uint32_t uwNbReceivedChars;
 
-osSemaphoreId_t rx_sem = NULL;
+static osSemaphoreId_t rx_sem = NULL;
 
 void shell_port_write_bytes(const char *data, size_t len)
 {
@@ -43,7 +43,7 @@ bool shell_port_init(lwrb_t* rx_rb, osSemaphoreId_t rx_notify_sem)
     return true;
 }
 
-void USART1_RxEventCallback(uint16_t Size)
+static void USART1_RxEventCallback(uint16_t Size)
 {
     static uint8_t old_pos = 0;
 
