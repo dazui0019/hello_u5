@@ -7,6 +7,9 @@
 #include "shell/cmd/shell_cmd.h"
 #include "shell_log_buffer.h"
 
+static const char shell_prompt[] = "uart:~$ ";
+static const lwshell_t *shell_instance;
+
 uint8_t lwrbBuffer[RING_BUFFER_SIZE] = {0};
 static lwrb_t rx_rb;
 
@@ -33,6 +36,7 @@ static void shellRcvTask(void *argument)
 {
     (void)argument;
     bool previous_was_cr = false;
+    shell_port_write(shell_prompt);
 
     for (;;)
     {
@@ -55,17 +59,37 @@ static void shellRcvTask(void *argument)
                 }
                 previous_was_cr = (byte == '\r');
             }
-            if (input_count != 0)
+
+            /* 处理回车, 回车后需要重新打印prompt */
+            size_t start = 0;
+            for (size_t i = 0; i < input_count; ++i)
             {
-                lwshell_input(rbReadBuffer, input_count);
+                if (rbReadBuffer[i] == '\n')
+                {
+                    lwshell_input(&rbReadBuffer[start], i - start + 1U);
+                    shell_port_write(shell_prompt);
+                    start = i + 1U;
+                }
+            }
+            if (start < input_count)
+            {
+                lwshell_input(&rbReadBuffer[start], input_count - start);
             }
 
+            /* 处理日志输出 */
             size_t log_size;
             bool got_log = shell_log_buffer_read(rbReadBuffer, sizeof(rbReadBuffer),
                                                 &log_size);
             if (got_log)
             {
+                /* 擦除prompt后打印log, 然后重新打印prompt */
+                shell_port_write("\r\x1B[2K");
                 shell_port_write_bytes((char *)rbReadBuffer, log_size);
+                shell_port_write(shell_prompt);
+                if (shell_instance != NULL && shell_instance->buff_ptr != 0U)
+                {
+                    shell_port_write_bytes(shell_instance->buff, shell_instance->buff_ptr);
+                }
             }
 
             if (count == 0 && !got_log)
@@ -78,7 +102,7 @@ static void shellRcvTask(void *argument)
 
 static void shell_output(const char *str, lwshell_t *shell)
 {
-    (void)shell;
+    shell_instance = shell;
     if (str[0] == '\n' && str[1] == '\0')
     {
         str = "\r\n";

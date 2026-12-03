@@ -50,6 +50,8 @@ static enum smf_state_result idle_run(void *obj)
     }
   }
 
+  LOG_ASYNC_I("idle run.");
+
   return SMF_EVENT_HANDLED;
 }
 
@@ -110,7 +112,7 @@ void fsmTaskEntry(void *argument)
   for (;;)
   {
     /* CMSIS-RTOS2 的 osDelay 单位是内核 tick */
-    osDelay(10);
+    osDelay(100);
 
     if (smf_run_state(SMF_CTX(&machine)) != 0)
     {
