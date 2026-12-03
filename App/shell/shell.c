@@ -6,9 +6,11 @@
 #include "cmsis_os.h"
 #include "shell/cmd/shell_cmd.h"
 #include "shell_log_buffer.h"
+#include <string.h>
 
 static const char shell_prompt[] = "uart:~$ ";
 static const lwshell_t *shell_instance;
+static bool terminal_mode = false;
 
 uint8_t lwrbBuffer[RING_BUFFER_SIZE] = {0};
 static lwrb_t rx_rb;
@@ -34,6 +36,11 @@ static uint8_t rbReadBuffer[UART_RX_BUFFER_SIZE];
 
 static void shell_print_input_line(void)
 {
+    if (!terminal_mode)
+    {
+        return;
+    }
+
     shell_port_write(shell_prompt);
     if (shell_instance != NULL && shell_instance->buff_ptr != 0U)
     {
@@ -43,10 +50,33 @@ static void shell_print_input_line(void)
 
 static void shell_print_log(const char *log, size_t log_size)
 {
-    /* 擦除prompt后打印log, 然后重新打印prompt */
-    shell_port_write("\r\x1B[2K");
+    if (terminal_mode)
+    {
+        shell_port_write("\r\x1B[2K");
+    }
     shell_port_write_bytes(log, log_size);
     shell_print_input_line();
+}
+
+/* 终端模式切换 */
+static int32_t shell_cmd_terminal(int32_t argc, char **argv)
+{
+    if (argc == 2 && strcmp(argv[1], "on") == 0)
+    {
+        terminal_mode = true;
+    }
+    else if (argc == 2 && strcmp(argv[1], "off") == 0)
+    {
+        terminal_mode = false;
+    }
+    else
+    {
+        shell_port_write("Usage: terminal on|off\r\n");
+        return -1;
+    }
+
+    shell_port_write(terminal_mode ? "Terminal mode on\r\n" : "Terminal mode off\r\n");
+    return 0;
 }
 
 static void shellRcvTask(void *argument)
@@ -77,7 +107,7 @@ static void shellRcvTask(void *argument)
                 previous_was_cr = (byte == '\r');
             }
 
-            /* 处理回车, 回车后需要重新打印prompt */
+            /* 处理回车, 终端模式下回车后需要重新打印prompt */
             size_t start = 0;
             for (size_t i = 0; i < input_count; ++i)
             {
@@ -93,7 +123,7 @@ static void shellRcvTask(void *argument)
                 lwshell_input(&rbReadBuffer[start], input_count - start);
             }
 
-            /* 处理日志输出 */
+            /* 处理日志输出, 终端模式下需要重绘 */
             size_t log_size;
             bool got_log = shell_log_buffer_read(rbReadBuffer, sizeof(rbReadBuffer),
                                                 &log_size);
@@ -145,6 +175,7 @@ void shell_init()
 
     lwshell_register_cmd("led_sw", toggle_led, "toggle led.");
     lwshell_register_cmd("led_ctrl", cmd_led_ctrl, "led contrl.");
+    lwshell_register_cmd("terminal", shell_cmd_terminal, "terminal on|off");
 
     if (lwshell_set_output_fn(shell_output) != lwshellOK) {
         return;
