@@ -5,7 +5,7 @@
 #define SHELL_LOG_HEADER_SIZE 2U
 
 static lwrb_t log_rb;
-static uint8_t shell_log_storage[1024];
+static uint8_t shell_log_storage[512];
 
 bool shell_log_buffer_init(void)
 {

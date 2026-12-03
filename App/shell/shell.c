@@ -7,19 +7,28 @@
 #include "shell/cmd/shell_cmd.h"
 #include "shell_log_buffer.h"
 #include <string.h>
+#include "usart.h"
 
 static const char shell_prompt[] = "shell:~$ ";
 static const lwshell_t *shell_instance;
 static bool terminal_mode = true;
 
-static uint8_t lwrbBuffer[RING_BUFFER_SIZE] = {0};
+static osSemaphoreId_t shellRxSemaphore;
+static uint8_t rb_rxBuffer[RING_BUFFER_SIZE] = {0};
 static lwrb_t rx_rb;
-
-static osSemaphoreId_t uartRxSemaphore;
-
 static osThreadId_t shellRcvTaskHandle;
 const static osThreadAttr_t shellRcvTask_attributes = {
   .name = "shellRcvTask",
+  .stack_size = 128 * 4,
+  .priority = (osPriority_t) osPriorityNormal,
+};
+
+static osSemaphoreId_t shellTxSemaphore;
+static uint8_t rb_txBuffer[RING_BUFFER_SIZE] = {0};
+static lwrb_t tx_rb;
+static osThreadId_t shellTxTaskHandle;
+const static osThreadAttr_t shellTxTask_attributes = {
+  .name = "shellTxTask",
   .stack_size = 128 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
@@ -33,6 +42,8 @@ const static osMutexAttr_t shellTxMutex_attributes = {
 };
 
 static uint8_t rbReadBuffer[UART_RX_BUFFER_SIZE];
+
+static uint8_t shellTxBuffer[UART_RX_BUFFER_SIZE];
 
 static void shell_print_input_line(void)
 {
@@ -87,7 +98,7 @@ static void shellRcvTask(void *argument)
 
     for (;;)
     {
-        if (osSemaphoreAcquire(uartRxSemaphore, osWaitForever) != osOK)
+        if (osSemaphoreAcquire(shellRxSemaphore, osWaitForever) != osOK)
         {
             continue;
         }
@@ -140,6 +151,27 @@ static void shellRcvTask(void *argument)
     }
 }
 
+static void shellTxTask(void *argument)
+{
+    (void) argument;
+    for(;;)
+    {
+        if (osSemaphoreAcquire(shellTxSemaphore, osWaitForever) != osOK)
+        {
+            continue;
+        }
+        for(;;)
+        {
+            size_t count = lwrb_read(&tx_rb, shellTxBuffer, sizeof(shellTxBuffer));
+            if(count == 0)
+            {
+                break;
+            }
+            (void)HAL_UART_Transmit(&huart1, (const uint8_t *)shellTxBuffer, (uint16_t)count, 100U);
+        }
+    }
+}
+
 static void shell_output(const char *str, lwshell_t *shell)
 {
     shell_instance = shell;
@@ -152,17 +184,18 @@ static void shell_output(const char *str, lwshell_t *shell)
 
 bool shell_log_submit(const void *log, size_t size)
 {
-    if (uartRxSemaphore == NULL || !shell_log_buffer_write(log, size)) {
+    if (shellRxSemaphore == NULL || !shell_log_buffer_write(log, size)) {
         return false;
     }
 
-    (void)osSemaphoreRelease(uartRxSemaphore);
+    (void)osSemaphoreRelease(shellRxSemaphore);
     return true;
 }
 
 void shell_init()
 {
-    lwrb_init(&rx_rb, lwrbBuffer, sizeof(lwrbBuffer));
+    lwrb_init(&rx_rb, rb_rxBuffer, sizeof(rb_rxBuffer));
+    lwrb_init(&tx_rb, rb_txBuffer, sizeof(rb_txBuffer));
 
     if (!shell_log_buffer_init()) {
         return;
@@ -180,8 +213,14 @@ void shell_init()
         return;
     }
 
-    uartRxSemaphore = osSemaphoreNew(1U, 0U, NULL);
-    if (uartRxSemaphore == NULL)
+    shellRxSemaphore = osSemaphoreNew(1U, 0U, NULL);
+    if (shellRxSemaphore == NULL)
+    {
+        return;
+    }
+
+    shellTxSemaphore = osSemaphoreNew(1U, 0U, NULL);
+    if (shellTxSemaphore == NULL)
     {
         return;
     }
@@ -198,5 +237,11 @@ void shell_init()
         return;
     }
 
-    shell_port_init(&rx_rb, uartRxSemaphore);
+    shellTxTaskHandle = osThreadNew(shellTxTask, NULL, &shellTxTask_attributes);
+    if (shellTxTaskHandle == NULL)
+    {
+        return;
+    }
+
+    shell_port_init(&rx_rb, &tx_rb, shellRxSemaphore, shellTxSemaphore);
 }
