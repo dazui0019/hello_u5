@@ -14,6 +14,14 @@ __IO uint32_t uwNbReceivedChars;
 
 osSemaphoreId_t rx_sem = NULL;
 
+void shell_port_write_bytes(const char *data, size_t len)
+{
+    if (len != 0U) {
+        (void)HAL_UART_Transmit(&huart1, (const uint8_t *)data,
+                                (uint16_t)len, 100U);
+    }
+}
+
 void shell_port_write(const char *str)
 {
     size_t len = strlen(str);

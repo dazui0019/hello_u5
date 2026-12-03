@@ -6,6 +6,7 @@
 #include "cmsis_os2.h"
 
 bool shell_port_init(lwrb_t* rx_rb, osSemaphoreId_t rx_notify_sem);
+void shell_port_write_bytes(const char *data, size_t len);
 void shell_port_write(const char *str);
 
 #define UART_RX_BUFFER_SIZE   (128)

@@ -25,7 +25,7 @@
  * Function: Portable interface for each platform.
  * Created on: 2015-04-28
  */
- 
+
 #include "elog.h"
 #include "log.h"
 #include "printf.h"
@@ -33,6 +33,7 @@
 #include "main.h"
 #include "usart.h"
 #include "cmsis_os2.h"
+#include "shell.h"
 
 static osMutexId_t outputMutex;
 
@@ -47,7 +48,7 @@ ElogErrCode elog_port_init(void) {
     /* 同步 LOG_x 和异步 logger 任务共用 EasyLogger 的格式化缓冲区。 */
     outputMutex = osMutexNew(NULL);
     if (outputMutex == NULL) Error_Handler();
-    
+
     return result;
 }
 
@@ -69,8 +70,9 @@ void elog_port_deinit(void) {
  * @param size log size
  */
 void elog_port_output(const char *log, size_t size) {
-    
+
     /* add your code here */
+    shell_log_submit((char*)log, size);
     SEGGER_RTT_Write(0, log, (unsigned)size);
     // todo: 串口可以显示颜色, 如果保存到SD卡则不要颜色
     // todo: 可以再增加一级缓冲区
@@ -120,7 +122,7 @@ const char *elog_port_get_time(void) {
  * @return current process name
  */
 const char *elog_port_get_p_info(void) {
-    
+
     /* add your code here */
     return "process_name";
 }
@@ -131,7 +133,7 @@ const char *elog_port_get_p_info(void) {
  * @return current thread name
  */
 const char *elog_port_get_t_info(void) {
-    
+
     /* add your code here */
     return "task_name";
 }

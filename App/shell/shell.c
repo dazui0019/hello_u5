@@ -5,6 +5,7 @@
 #include "shell_port.h"
 #include "cmsis_os.h"
 #include "shell/cmd/shell_cmd.h"
+#include "shell_log_buffer.h"
 
 uint8_t lwrbBuffer[RING_BUFFER_SIZE] = {0};
 static lwrb_t rx_rb;
@@ -40,15 +41,10 @@ static void shellRcvTask(void *argument)
             continue;
         }
 
-        size_t count = 0;
         for (;;)
         {
-            count = lwrb_read(&rx_rb, rbReadBuffer, sizeof(rbReadBuffer));
-            if (count == 0)
-            {
-                break;
-            }
-            /* Treat CRLF as one line ending even when it spans two reads. */
+            size_t count = lwrb_read(&rx_rb, rbReadBuffer, sizeof(rbReadBuffer));
+
             size_t input_count = 0;
             for (size_t i = 0; i < count; ++i)
             {
@@ -62,6 +58,19 @@ static void shellRcvTask(void *argument)
             if (input_count != 0)
             {
                 lwshell_input(rbReadBuffer, input_count);
+            }
+
+            size_t log_size;
+            bool got_log = shell_log_buffer_read(rbReadBuffer, sizeof(rbReadBuffer),
+                                                &log_size);
+            if (got_log)
+            {
+                shell_port_write_bytes((char *)rbReadBuffer, log_size);
+            }
+
+            if (count == 0 && !got_log)
+            {
+                break;
             }
         }
     }
@@ -77,9 +86,23 @@ static void shell_output(const char *str, lwshell_t *shell)
     shell_port_write(str);
 }
 
+bool shell_log_submit(const void *log, size_t size)
+{
+    if (uartRxSemaphore == NULL || !shell_log_buffer_write(log, size)) {
+        return false;
+    }
+
+    (void)osSemaphoreRelease(uartRxSemaphore);
+    return true;
+}
+
 void shell_init()
 {
     lwrb_init(&rx_rb, lwrbBuffer, sizeof(lwrbBuffer));
+
+    if (!shell_log_buffer_init()) {
+        return;
+    }
 
     if(lwshellOK != lwshell_init())
     {

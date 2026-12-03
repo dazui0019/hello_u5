@@ -69,6 +69,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/App/ccu/pwr_alloc/power_allocation_port_input.c
     ${CMAKE_CURRENT_SOURCE_DIR}/App/ccu/pdu/pdu.c
     ${CMAKE_CURRENT_SOURCE_DIR}/App/shell/shell.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/App/shell/shell_log_buffer.c
     ${CMAKE_CURRENT_SOURCE_DIR}/App/shell/shell_port.c
     ${CMAKE_CURRENT_SOURCE_DIR}/App/shell/cmd/cmd_led.c
 )
