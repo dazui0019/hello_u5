@@ -13,6 +13,7 @@ static const char shell_prompt[] = "shell:~$ ";
 static const lwshell_t *shell_instance;
 static bool terminal_mode = true;
 
+static uint8_t rbReadBuffer[UART_RX_BUFFER_SIZE];
 static osSemaphoreId_t shellRxSemaphore;
 static uint8_t rb_rxBuffer[RING_BUFFER_SIZE] = {0};
 static lwrb_t rx_rb;
@@ -23,6 +24,7 @@ const static osThreadAttr_t shellRcvTask_attributes = {
   .priority = (osPriority_t) osPriorityNormal,
 };
 
+static uint8_t shellTxBuffer[UART_RX_BUFFER_SIZE];
 static osSemaphoreId_t shellTxSemaphore;
 static uint8_t rb_txBuffer[RING_BUFFER_SIZE] = {0};
 static lwrb_t tx_rb;
@@ -40,10 +42,6 @@ const static osMutexAttr_t shellTxMutex_attributes = {
     .cb_mem = NULL,
     .cb_size = 0
 };
-
-static uint8_t rbReadBuffer[UART_RX_BUFFER_SIZE];
-
-static uint8_t shellTxBuffer[UART_RX_BUFFER_SIZE];
 
 static void shell_print_input_line(void)
 {

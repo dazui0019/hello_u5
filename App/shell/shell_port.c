@@ -6,16 +6,12 @@
 #include "stdbool.h"
 #include <string.h>
 
-static lwrb_t* port_tx_rb = NULL;
-
+static uint8_t uartRxBuffer[UART_RX_BUFFER_SIZE];
+static __IO uint32_t uwNbReceivedChars;
+static osSemaphoreId_t port_rx_sem = NULL;
 static lwrb_t* port_rx_rb = NULL;
 
-static uint8_t uartRxBuffer[UART_RX_BUFFER_SIZE];
-
-static __IO uint32_t uwNbReceivedChars;
-
-static osSemaphoreId_t port_rx_sem = NULL;
-
+static lwrb_t* port_tx_rb = NULL;
 static osSemaphoreId_t port_tx_sem = NULL;
 
 bool shell_port_write_bytes(const char *data, size_t len)
